@@ -32,6 +32,7 @@ class PreferencesViewController: NSViewController {
     @IBOutlet weak var checkBoxShowAlwaysHiddenSection: NSButton!
     
     @IBOutlet weak var checkBoxUseFullStatusbar: NSButton!
+    private var checkBoxHideSeparateLine: NSButton!
     @IBOutlet weak var timePopup: NSPopUpButton!
     
     @IBOutlet weak var btnClear: NSButton!
@@ -50,6 +51,7 @@ class PreferencesViewController: NSViewController {
     //MARK: - VC Life cycle
     override func viewDidLoad() {
         super.viewDidLoad()
+        setupHideSeparateLineCheckbox()
         updateData()
         loadHotkey()
         createTutorialView()
@@ -81,6 +83,19 @@ class PreferencesViewController: NSViewController {
     }
     @IBAction func useFullStatusBarOnExpandChanged(_ sender: NSButton) {
         Preferences.useFullStatusBarOnExpandEnabled = sender.state == .on
+    }
+
+    @objc private func hideSeparateLineChanged(_ sender: NSButton) {
+        Preferences.isSeparateLineHidden = sender.state == .on
+    }
+
+    private func setupHideSeparateLineCheckbox() {
+        checkBoxHideSeparateLine = NSButton(checkboxWithTitle: "Hide Separate Line", target: self, action: #selector(hideSeparateLineChanged(_:)))
+        checkBoxHideSeparateLine.translatesAutoresizingMaskIntoConstraints = false
+        if let stackView = checkBoxUseFullStatusbar.superview as? NSStackView {
+            let index = stackView.arrangedSubviews.firstIndex(of: checkBoxUseFullStatusbar)! + 1
+            stackView.insertArrangedSubview(checkBoxHideSeparateLine, at: index)
+        }
     }
     
     
@@ -156,6 +171,7 @@ class PreferencesViewController: NSViewController {
         checkBoxAutoHide.state = Preferences.isAutoHide ? .on : .off
         checkBoxShowPreferences.state = Preferences.isShowPreference ? .on : .off
         checkBoxShowAlwaysHiddenSection.state = Preferences.alwaysHiddenSectionEnabled ? .on : .off
+        checkBoxHideSeparateLine?.state = Preferences.isSeparateLineHidden ? .on : .off
         timePopup.selectItem(at: SelectedSecond.secondToPossition(seconds: Preferences.numberOfSecondForAutoHide))
     }
     

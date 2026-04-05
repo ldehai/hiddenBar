@@ -26,6 +26,7 @@ class StatusBarController {
     private var btnAlwaysHiddenEnableExpandCollapseLength: CGFloat = Preferences.alwaysHiddenSectionEnabled ? 2000 : 0
     
     private let imgIconLine = NSImage(named:NSImage.Name("ic_line"))
+    private var contextMenu: NSMenu!
     
     private var isCollapsed: Bool {
         return self.btnSeparate.length == self.btnHiddenCollapseLength
@@ -67,11 +68,13 @@ class StatusBarController {
         setupUI()
         setupAlwayHideStatusBar()
         NotificationCenter.default.addObserver(self, selector: #selector(handleScreenParametersChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(updateSeparateLineVisibility), name: .separateLineToggle, object: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: {
             self.collapseMenuBar()
         })
-        
+
         if Preferences.areSeparatorsHidden {hideSeparators()}
+        updateSeparateLineVisibility()
         autoCollapseIfNeeded()
     }
     
@@ -92,12 +95,28 @@ class StatusBarController {
         btnAlwaysHiddenEnableExpandCollapseLength = Preferences.alwaysHiddenSectionEnabled ? boundedCollapseLength : 0
     }
     
+    @objc private func updateSeparateLineVisibility() {
+        if Preferences.isSeparateLineHidden {
+            btnSeparate.button?.image = nil
+            btnSeparate.menu = nil
+            if !isCollapsed {
+                btnSeparate.length = 1
+            }
+        } else {
+            btnSeparate.button?.image = self.imgIconLine
+            btnSeparate.menu = contextMenu
+            if !isCollapsed {
+                btnSeparate.length = btnHiddenLength
+            }
+        }
+    }
+
     private func setupUI() {
         if let button = btnSeparate.button {
-            button.image = self.imgIconLine
+            button.image = Preferences.isSeparateLineHidden ? nil : self.imgIconLine
         }
-        let menu = self.getContextMenu()
-        btnSeparate.menu = menu
+        contextMenu = self.getContextMenu()
+        btnSeparate.menu = Preferences.isSeparateLineHidden ? nil : contextMenu
 
         updateAutoCollapseMenuTitle()
         
@@ -115,11 +134,13 @@ class StatusBarController {
     
     @objc func btnExpandCollapsePressed(sender: NSStatusBarButton) {
         if let event = NSApp.currentEvent {
-            
+
             let isOptionKeyPressed = event.modifierFlags.contains(NSEvent.ModifierFlags.option)
-            
-            if event.type == NSEvent.EventType.leftMouseUp && !isOptionKeyPressed{
+
+            if event.type == NSEvent.EventType.leftMouseUp && !isOptionKeyPressed {
                 self.expandCollapseIfNeeded()
+            } else if Preferences.isSeparateLineHidden {
+                contextMenu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY + 5), in: sender)
             } else {
                 self.showHideSeparatorsAndAlwayHideArea()
             }
@@ -134,20 +155,20 @@ class StatusBarController {
     
     private func showSeparators() {
         Preferences.areSeparatorsHidden = false
-        
+
         if !self.isCollapsed {
-            self.btnSeparate.length = self.btnHiddenLength
+            self.btnSeparate.length = Preferences.isSeparateLineHidden ? 1 : self.btnHiddenLength
         }
         self.btnAlwaysHidden?.length = self.btnAlwaysHiddenLength
     }
     
     private func hideSeparators() {
         guard self.isBtnAlwaysHiddenValidPosition else {return}
-        
+
         Preferences.areSeparatorsHidden = true
-        
+
         if !self.isCollapsed {
-            self.btnSeparate.length = self.btnHiddenLength
+            self.btnSeparate.length = Preferences.isSeparateLineHidden ? 1 : self.btnHiddenLength
         }
         self.btnAlwaysHidden?.length = self.btnAlwaysHiddenEnableExpandCollapseLength
     }
@@ -179,7 +200,7 @@ class StatusBarController {
     }
     private func expandMenubar() {
         guard self.isCollapsed else {return}
-        btnSeparate.length = btnHiddenLength
+        btnSeparate.length = Preferences.isSeparateLineHidden ? 1 : btnHiddenLength
         if let button = btnExpandCollapse.button {
             button.image = Assets.collapseImage
         }
@@ -230,7 +251,7 @@ class StatusBarController {
     }
     
     private func updateAutoCollapseMenuTitle() {
-        guard let toggleAutoHideItem = btnSeparate.menu?.item(withTag: 1) else { return }
+        guard let toggleAutoHideItem = contextMenu.item(withTag: 1) else { return }
         if Preferences.isAutoHide {
             toggleAutoHideItem.title = "Disable Auto Collapse".localized
         } else {

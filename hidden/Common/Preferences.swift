@@ -99,11 +99,21 @@ enum Preferences {
         get {
             UserDefaults.standard.bool(forKey: UserDefaults.Key.useFullStatusBarOnExpandEnabled)
         }
-        
+
         set {
             UserDefaults.standard.set(newValue, forKey: UserDefaults.Key.useFullStatusBarOnExpandEnabled)
         }
     }
-    
-    
+
+    static var isSeparateLineHidden: Bool {
+        get {
+            UserDefaults.standard.bool(forKey: UserDefaults.Key.isSeparateLineHidden)
+        }
+
+        set {
+            UserDefaults.standard.set(newValue, forKey: UserDefaults.Key.isSeparateLineHidden)
+            NotificationCenter.default.post(Notification(name: .separateLineToggle))
+        }
+    }
+
 }
